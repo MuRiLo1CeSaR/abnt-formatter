@@ -11,9 +11,10 @@ export interface DocRun {
 }
 
 export interface DocElement {
-  type: "heading" | "paragraph" | "quote" | "list" | "table" | "pagebreak";
+  type: "heading" | "paragraph" | "quote" | "list" | "table" | "pagebreak" | "image";
   level?: number;
   text?: string;
+  src?: string;
   runs?: DocRun[];
   items?: string[];
   headers?: string[];
