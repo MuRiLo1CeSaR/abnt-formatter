@@ -51,9 +51,10 @@ def generate_presigned_url(filename: str, ttl_seconds: int = TTL_SECONDS) -> str
     access_key = os.getenv("MINIO_ACCESS_KEY")
     secret_key = os.getenv("MINIO_SECRET_KEY")
     bucket = os.getenv("MINIO_BUCKET", "abnt-documents")
+    api_base = os.getenv("API_BASE_URL", "").rstrip("/")
     if not (endpoint and access_key and secret_key):
-        # Sem MinIO: URL local da própria API (funciona em dev)
-        return f"/download/{filename}"
+        # Sem MinIO: URL via proxy da API (funciona com o proxy Next.js /api/*)
+        return f"{api_base}/download/{filename}" if api_base else f"/api/download/{filename}"
     try:
         import boto3
         from botocore.config import Config
