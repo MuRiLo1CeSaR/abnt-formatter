@@ -1,14 +1,7 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  async rewrites() {
-    return [
-      {
-        source: "/api/:path*",
-        destination: "http://127.0.0.1:8000/:path*",
-      },
-    ];
-  },
-};
+// O proxy /api/* é feito em runtime por app/api/[...path]/route.ts (server-side),
+// que lê process.env.API_URL no start — rewrites em next.config seriam embutidos no build.
+const nextConfig: NextConfig = {};
 
 export default nextConfig;
