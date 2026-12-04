@@ -8,6 +8,7 @@ from typing import List, Optional
 
 from abnt import build_document
 from linter import lint_document
+import jobs
 
 app = FastAPI(title="ABNT Formatter API", version="1.0.0")
 
@@ -71,4 +72,42 @@ def format_doc(request: FormatRequest):
         buffer,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+@app.post("/format/async")
+def format_async(request: FormatRequest):
+    """Enfileira a formatação no Redis (RQ) e retorna o job_id para polling."""
+    problems = lint_document(request.model_dump())
+    if problems:
+        raise HTTPException(status_code=422, detail={"lint": problems})
+    job_id = jobs.enqueue_format(request.model_dump())
+    return {"job_id": job_id, "status": "queued"}
+
+
+@app.get("/jobs/{job_id}")
+def job_status(job_id: str):
+    job = jobs.get_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="job não encontrado")
+    status = job.get_status()
+    result = None
+    if status == "finished":
+        result = {"download_url": f"/download/{job.result}"}
+    elif status == "failed":
+        result = {"error": str(job.exc_info)}
+    return {"job_id": job_id, "status": status, "result": result}
+
+
+@app.get("/download/{filename}")
+def download(filename: str):
+    import os
+    from fastapi.responses import FileResponse
+    path = os.path.join(jobs.OUTPUT_DIR, filename)
+    if not os.path.exists(path):
+        raise HTTPException(status_code=404, detail="arquivo expirado ou inexistente")
+    return FileResponse(
+        path,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        filename=filename,
     )

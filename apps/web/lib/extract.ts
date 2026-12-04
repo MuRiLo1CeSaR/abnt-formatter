@@ -80,8 +80,8 @@ function parseHtmlToElements(html: string): DocElement[] {
       const text = el.textContent || "";
       if (!text.trim()) return;
       const runs = runsFromElement(el);
-      // citação longa (mais de 3 linhas) vira quote
-      if (text.length > 200 && runs.length <= 2) {
+      // citação longa (mais de 3 linhas) vira quote; texto longo em 1 linha fica parágrafo
+      if (text.split("\n").filter((l) => l.trim()).length > 3) {
         elements.push({ type: "quote", text });
       } else {
         elements.push({ type: "paragraph", runs });

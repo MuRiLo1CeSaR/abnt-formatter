@@ -138,3 +138,17 @@ def test_lint_endpoint():
 def test_format_invalid_payload_422():
     r = client.post("/format", json={"version": "1.0.0"})
     assert r.status_code == 422
+
+
+def test_jobs_unknown_404():
+    r = client.get("/jobs/nao-existe")
+    assert r.status_code == 404
+
+
+def test_format_async_lint_rejeita_sem_redis():
+    # doc inválido (sem autor) deve ser recusado pelo linter antes de enfileirar
+    bad = sample_doc()
+    bad["metadata"]["author"] = ""
+    r = client.post("/format/async", json=bad)
+    assert r.status_code == 422
+    assert "lint" in r.json()["detail"]

@@ -46,13 +46,33 @@ export default function Home() {
     setStatus("sending");
     setError("");
     try {
-      const res = await fetch("/api/format", {
+      // 1) enfileira no Redis via API
+      const res = await fetch("/api/format/async", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(doc),
       });
-      if (!res.ok) throw new Error(`API retornou ${res.status}`);
-      const blob = await res.blob();
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail ? JSON.stringify(err.detail) : `API retornou ${res.status}`);
+      }
+      const { job_id } = await res.json();
+
+      // 2) polling de status até finalizar
+      let statusData: any = null;
+      for (let i = 0; i < 60; i++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        const jr = await fetch(`/api/jobs/${job_id}`);
+        statusData = await jr.json();
+        if (statusData.status === "finished" || statusData.status === "failed") break;
+      }
+      if (!statusData || statusData.status === "failed") {
+        throw new Error(statusData?.result?.error || "Job falhou");
+      }
+
+      // 3) baixa o .docx pronto
+      const dl = await fetch(statusData.result.download_url);
+      const blob = await dl.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -112,6 +132,16 @@ export default function Home() {
             <p className="font-mono-meta text-xs text-stone-400 mb-4">
               {doc.elements.length} elementos extraídos
             </p>
+            <label className="block text-sm mb-1 text-stone-600">Autor (obrigatório — folha de rosto)</label>
+            <input
+              type="text"
+              value={doc.metadata.author}
+              onChange={(e) =>
+                setDoc({ ...doc, metadata: { ...doc.metadata, author: e.target.value } })
+              }
+              placeholder="Seu nome"
+              className="w-full border border-stone-300 rounded-lg px-3 py-2 mb-4 focus:border-accent outline-none"
+            />
             <div className="max-h-64 overflow-y-auto mb-6 space-y-1">
               {doc.elements.slice(0, 30).map((el, i) => (
                 <div key={i} className="font-mono-meta text-xs text-stone-600 truncate">

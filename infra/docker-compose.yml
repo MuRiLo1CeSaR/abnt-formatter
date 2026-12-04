@@ -6,6 +6,8 @@ services:
     env_file: ../.env
     depends_on:
       - redis
+    volumes:
+      - outputs:/app/outputs
     command: uvicorn main:app --host 0.0.0.0 --port 8000
 
   worker:
@@ -13,6 +15,8 @@ services:
     env_file: ../.env
     depends_on:
       - redis
+    volumes:
+      - outputs:/app/outputs
     command: rq worker --url redis://redis:6379/0 formatacao
 
   redis:
@@ -40,3 +44,6 @@ services:
       - API_URL=http://api:8000
     depends_on:
       - api
+
+volumes:
+  outputs:
