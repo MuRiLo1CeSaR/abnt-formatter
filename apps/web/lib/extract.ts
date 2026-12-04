@@ -107,6 +107,10 @@ function parseHtmlToElements(html: string): DocElement[] {
       elements.push({ type: "table", headers, rows });
     } else if (tag === "BLOCKQUOTE") {
       elements.push({ type: "quote", text: el.textContent || "" });
+    } else if (tag === "IMG") {
+      const src = el.getAttribute("src") || "";
+      const alt = el.getAttribute("alt") || undefined;
+      if (src) elements.push({ type: "image", src, caption: alt });
     } else {
       const text = el.textContent || "";
       if (text.trim()) elements.push({ type: "paragraph", runs: [{ text }] });

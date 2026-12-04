@@ -41,6 +41,40 @@ def cleanup_old_outputs():
             pass
 
 
+def generate_presigned_url(filename: str, ttl_seconds: int = TTL_SECONDS) -> str:
+    """Gera URL pré-assinada para download do arquivo.
+    
+    Se MINIO_ENDPOINT estiver configurado, usa S3-compatible (MinIO/S3).
+    Caso contrário, retorna URL local da API (desenvolvimento / sem MinIO).
+    """
+    endpoint = os.getenv("MINIO_ENDPOINT")
+    access_key = os.getenv("MINIO_ACCESS_KEY")
+    secret_key = os.getenv("MINIO_SECRET_KEY")
+    bucket = os.getenv("MINIO_BUCKET", "abnt-documents")
+    if not (endpoint and access_key and secret_key):
+        # Sem MinIO: URL local da própria API (funciona em dev)
+        return f"/download/{filename}"
+    try:
+        import boto3
+        from botocore.config import Config
+        s3 = boto3.client(
+            "s3",
+            endpoint_url=endpoint,
+            aws_access_key_id=access_key,
+            aws_secret_access_key=secret_key,
+            config=Config(signature_version="s3v4"),
+            region_name=os.getenv("MINIO_REGION", "us-east-1"),
+        )
+        url = s3.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": bucket, "Key": filename},
+            ExpiresIn=ttl_seconds,
+        )
+        return url
+    except Exception:
+        return f"/download/{filename}"
+
+
 def process_format_job(data: dict) -> str:
     """Executada pelo worker RQ. Gera o .docx ABNT e salva em outputs/. Retorna o nome do arquivo."""
     from abnt import build_document
@@ -48,5 +82,32 @@ def process_format_job(data: dict) -> str:
     cleanup_old_outputs()
     doc = build_document(data)
     filename = f"abnt_{uuid.uuid4().hex[:8]}.docx"
-    doc.save(os.path.join(OUTPUT_DIR, filename))
+    local_path = os.path.join(OUTPUT_DIR, filename)
+    doc.save(local_path)
+
+    # Se MinIO estiver configurado, faz upload para o bucket (produção)
+    endpoint = os.getenv("MINIO_ENDPOINT")
+    access_key = os.getenv("MINIO_ACCESS_KEY")
+    secret_key = os.getenv("MINIO_SECRET_KEY")
+    bucket = os.getenv("MINIO_BUCKET", "abnt-documents")
+    if endpoint and access_key and secret_key:
+        try:
+            import boto3
+            from botocore.config import Config
+            s3 = boto3.client(
+                "s3",
+                endpoint_url=endpoint,
+                aws_access_key_id=access_key,
+                aws_secret_access_key=secret_key,
+                config=Config(signature_version="s3v4"),
+                region_name=os.getenv("MINIO_REGION", "us-east-1"),
+            )
+            try:
+                s3.head_bucket(Bucket=bucket)
+            except Exception:
+                s3.create_bucket(Bucket=bucket)
+            s3.upload_file(local_path, bucket, filename)
+        except Exception:
+            pass  # segue com arquivo local
+
     return filename

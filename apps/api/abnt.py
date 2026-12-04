@@ -1,7 +1,9 @@
 """Regras de formatação ABNT (NBR 14724:2024 e correlatas) usando python-docx."""
 from docx import Document
-from docx.shared import Pt, Cm, RGBColor
+from docx.shared import Pt, Cm, RGBColor, Inches
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
+from docx.enum.section import WD_ORIENT
+import base64, tempfile, os
 
 FONT_BODY = "Arial"
 SIZE_BODY = 12
@@ -86,6 +88,63 @@ def add_table_abnt(doc, headers, rows, caption=None):
     return table
 
 
+def add_image_abnt(doc, src, caption=None):
+    """Insere imagem (data URL base64 ou caminho) centralizada, largura máx 16 cm."""
+    path = src
+    tmp_path = None
+    if src and src.startswith("data:"):
+        try:
+            header, b64 = src.split(",", 1)
+            data = base64.b64decode(b64)
+            ext = "png"
+            if "image/jpeg" in header: ext = "jpg"
+            elif "image/png" in header: ext = "png"
+            elif "image/gif" in header: ext = "gif"
+            tmp = tempfile.NamedTemporaryFile(suffix=f".{ext}", delete=False)
+            tmp.write(data); tmp.close()
+            path = tmp.name
+            tmp_path = path
+        except Exception:
+            return None
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    try:
+        p.add_run().add_picture(path, width=Cm(16))
+    except Exception:
+        if tmp_path and os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        return None
+    if tmp_path and os.path.exists(tmp_path):
+        os.remove(tmp_path)
+    if caption:
+        cp = doc.add_paragraph()
+        cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = cp.add_run(caption)
+        set_run_font(run, size=10, italic=True)
+    return p
+
+
+def add_sumario_abnt(doc, elements):
+    """Sumário placeholder: lista headings h1..h3 com marca de página [página]."""
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = p.add_run("SUMÁRIO")
+    set_run_font(run, bold=True)
+    doc.add_paragraph()
+    for el in elements:
+        if el.get("type") == "heading":
+            level = el.get("level", 1)
+            text = (el.get("text") or "").strip()
+            if not text:
+                continue
+            p2 = doc.add_paragraph()
+            p2.paragraph_format.left_indent = Cm(0.5 * max(0, level - 1))
+            run2 = p2.add_run(text + " ........................ ")
+            set_run_font(run2)
+            run3 = p2.add_run("[página]")
+            set_run_font(run3, size=10)
+
+
 def build_document(data: dict) -> Document:
     doc = Document()
     apply_page_margins(doc.sections[0])
@@ -117,5 +176,9 @@ def build_document(data: dict) -> Document:
             add_table_abnt(doc, el.get("headers", []), el.get("rows", []), el.get("caption"))
         elif t == "pagebreak":
             doc.add_page_break()
+        elif t == "image":
+            add_image_abnt(doc, el.get("src", ""), el.get("caption"))
+        elif t == "sumario":
+            add_sumario_abnt(doc, data.get("elements", []))
 
     return doc

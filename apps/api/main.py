@@ -93,7 +93,7 @@ def job_status(job_id: str):
     status = job.get_status()
     result = None
     if status == "finished":
-        result = {"download_url": f"/download/{job.result}"}
+        result = {"download_url": jobs.generate_presigned_url(job.result)}
     elif status == "failed":
         result = {"error": str(job.exc_info)}
     return {"job_id": job_id, "status": status, "result": result}
