@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ABNTDocument",
+  "description": "Contrato JSON estrutural para documentos formatados segundo as normas ABNT (NBR 14724:2024, NBR 6023, NBR 10520, NBR 6027).",
+  "type": "object",
+  "required": ["version", "metadata", "elements"],
+  "properties": {
+    "version": { "type": "string", "const": "1.0.0" },
+    "metadata": {
+      "type": "object",
+      "required": ["title", "author"],
+      "properties": {
+        "title": { "type": "string", "description": "Título do trabalho (folha de rosto, maiúsculas)" },
+        "subtitle": { "type": "string", "description": "Subtítulo (opcional)" },
+        "author": { "type": "string", "description": "Autor principal (obrigatório)" },
+        "coauthors": { "type": "array", "items": { "type": "string" } },
+        "institution": { "type": "string", "description": "Instituição de ensino" },
+        "course": { "type": "string", "description": "Curso / programa de pós-graduação" },
+        "advisor": { "type": "string", "description": "Orientador" },
+        "coadvisor": { "type": "string" },
+        "city": { "type": "string" },
+        "year": { "type": "string" },
+        "month": { "type": "string" },
+        "abstract_pt": { "type": "string", "description": "Resumo em português" },
+        "keywords_pt": { "type": "array", "items": { "type": "string" } },
+        "abstract_en": { "type": "string", "description": "Abstract em inglês" },
+        "keywords_en": { "type": "array", "items": { "type": "string" } },
+        "document_type": {
+          "type": "string",
+          "enum": ["monografia", "dissertacao", "tese", "artigo", "relatorio"],
+          "description": "Tipo do documento (influi na paginação e preliminares)"
+        }
+      }
+    },
+    "elements": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/element" }
+    }
+  },
+  "$defs": {
+    "element": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["heading", "paragraph", "quote", "list", "table", "image", "pagebreak", "references"]
+        },
+        "level": { "type": "integer", "minimum": 1, "maximum": 5, "description": "Nível do heading (NBR 6024: numeração 1, 1.1, 1.1.1...)" },
+        "text": { "type": "string" },
+        "runs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": { "type": "string" },
+              "bold": { "type": "boolean" },
+              "italic": { "type": "boolean" },
+              "underline": { "type": "boolean" }
+            }
+          }
+        },
+        "items": { "type": "array", "items": { "type": "string" }, "description": "Itens de lista (bullet/numeração)" },
+        "headers": { "type": "array", "items": { "type": "string" }, "description": "Cabeçalho da tabela" },
+        "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } },
+        "src": { "type": "string", "description": "data URL base64 da imagem" },
+        "caption": { "type": "string", "description": "Legenda de tabela/figura" },
+        "source": { "type": "string", "description": "Fonte bibliográfica da referência" }
+      }
+    }
+  }
+}
