@@ -1,0 +1,8 @@
+npm notice run abnt-formatter-web@1.0.0 npx
+npm notice run 'next' start -p 3000
+   ▲ Next.js 15.1.6
+   - Local:        http://localhost:3000
+   - Network:      http://172.31.25.14:3000
+
+ ✓ Starting...
+ ✓ Ready in 645ms

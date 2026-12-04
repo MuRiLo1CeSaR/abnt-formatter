@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ABNTDocument",
+  "description": "Contrato JSON estrutural entre frontend (Mammoth.js) e backend (python-docx) para formatação ABNT.",
+  "type": "object",
+  "required": ["version", "metadata", "elements"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "metadata": {
+      "type": "object",
+      "required": ["title", "author"],
+      "properties": {
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "coauthors": { "type": "array", "items": { "type": "string" } },
+        "institution": { "type": "string" },
+        "course": { "type": "string" },
+        "city": { "type": "string" },
+        "year": { "type": "string" },
+        "month": { "type": "string" },
+        "advisor": { "type": "string" },
+        "keywords": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "elements": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/element" }
+    }
+  },
+  "$defs": {
+    "element": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["heading", "paragraph", "quote", "list", "table", "image", "pagebreak", "references"]
+        },
+        "level": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "text": { "type": "string" },
+        "runs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": { "type": "string" },
+              "bold": { "type": "boolean" },
+              "italic": { "type": "boolean" },
+              "underline": { "type": "boolean" }
+            }
+          }
+        },
+        "items": { "type": "array", "items": { "type": "string" } },
+        "headers": { "type": "array", "items": { "type": "string" } },
+        "rows": {
+          "type": "array",
+          "items": { "type": "array", "items": { "type": "string" } }
+        },
+        "src": { "type": "string", "description": "data URL base64 da imagem" },
+        "caption": { "type": "string" }
+      }
+    }
+  }
+}

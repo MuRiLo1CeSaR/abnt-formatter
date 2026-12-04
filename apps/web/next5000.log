@@ -1,0 +1,10 @@
+npm notice run abnt-formatter-web@1.0.0 npx
+npm notice run 'next' start -p 5000 -H 0.0.0.0
+   ▲ Next.js 15.1.6
+   - Local:        http://localhost:5000
+   - Network:      http://0.0.0.0:5000
+
+ ✓ Starting...
+ ✓ Ready in 1294ms
+(node:64717) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
